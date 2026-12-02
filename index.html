@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoring Barang Sewa Fasilitas Migas</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SheetJS (XLSX) untuk Baca & Export Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Chart.js untuk Grafik Interaktif -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        migas: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985',
+                            800: '#0c4a6e',
+                            900: '#082f49',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar untuk tabel kompleks */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        .table-header-group th {
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 font-sans transition-colors duration-200 min-h-screen flex flex-col">
+
+    <!-- Notifikasi Toast Custom (Pengganti alert()) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== HALAMAN LOGIN & REGISTRASI ==================== -->
+    <div id="auth-screen" class="flex-1 flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 to-sky-100 dark:from-slate-900 dark:to-slate-800">
+        <div class="w-full max-w-md bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <!-- Header Auth -->
+            <div class="p-6 bg-migas-800 text-white text-center relative">
+                <button onclick="toggleTheme()" class="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition" title="Ubah Tema">
+                    <i class="fas fa-moon dark:hidden"></i>
+                    <i class="fas fa-sun hidden dark:inline text-amber-300"></i>
+                </button>
+                <div id="auth-logo-container" class="w-16 h-16 mx-auto mb-3 bg-white rounded-2xl flex items-center justify-center shadow-md text-migas-800 text-3xl font-bold overflow-hidden">
+                    <i class="fas fa-oil-well"></i>
+                </div>
+                <h1 id="auth-app-title" class="text-xl font-bold tracking-tight">Monitoring Barang Sewa Fasilitas Migas</h1>
+                <p class="text-xs text-sky-200 mt-1">Sistem Pengawasan & Rekapitulasi Kepabeanan Migas</p>
+            </div>
+
+            <!-- Tab Login / Buat Akun -->
+            <div class="flex border-b border-slate-200 dark:border-slate-700">
+                <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-3 text-sm font-semibold border-b-2 border-migas-600 text-migas-600 dark:text-sky-400 dark:border-sky-400">
+                    Masuk (Login)
+                </button>
+                <button id="tab-register" onclick="switchAuthTab('register')" class="flex-1 py-3 text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
+                    Buat Akun Baru
+                </button>
+            </div>
+
+            <!-- Form Login -->
+            <form id="form-login" onsubmit="handleLogin(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Username</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fas fa-user"></i></span>
+                        <input type="text" id="login-username" required placeholder="Masukkan username..." class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm focus:ring-2 focus:ring-migas-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fas fa-lock"></i></span>
+                        <input type="password" id="login-password" required placeholder="Masukkan password..." class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm focus:ring-2 focus:ring-migas-500 outline-none">
+                        <button type="button" onclick="togglePasswordVisibility('login-password', 'eye-login')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                            <i id="eye-login" class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 bg-migas-600 hover:bg-migas-700 text-white font-semibold rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fas fa-sign-in-alt"></i> Masuk Aplikasi
+                </button>
+
+                <!-- Info Akun Default -->
+                <div class="mt-4 p-3 rounded-xl bg-sky-50 dark:bg-slate-700/60 border border-sky-200 dark:border-slate-600 text-xs space-y-1">
+                    <p class="font-semibold text-migas-800 dark:text-sky-300"><i class="fas fa-info-circle mr-1"></i>Info Login Default:</p>
+                    <p><span class="font-medium">Admin:</span> user <code class="bg-white dark:bg-slate-800 px-1 rounded">admin</code> | pass <code class="bg-white dark:bg-slate-800 px-1 rounded">admin123</code></p>
+                    <p><span class="font-medium">Semua Member Awal:</span> user <code class="bg-white dark:bg-slate-800 px-1 rounded">member</code> (atau <code class="bg-white dark:bg-slate-800 px-1 rounded">k3s_pertamina</code>) | pass default <code class="bg-white dark:bg-slate-800 px-1 rounded">migas123</code></p>
+                </div>
+            </form>
+
+            <!-- Form Buat Akun Baru -->
+            <form id="form-register" onsubmit="handleRegister(event)" class="p-6 space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Nama Lengkap / Instansi K3S</label>
+                    <input type="text" id="reg-fullname" required placeholder="Contoh: PT Pertamina Hulu Energi" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm focus:ring-2 focus:ring-migas-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Username Baru</label>
+                    <input type="text" id="reg-username" required placeholder="Contoh: member_phe" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm focus:ring-2 focus:ring-migas-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Role / Hak Akses</label>
+                    <select id="reg-role" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm focus:ring-2 focus:ring-migas-500 outline-none">
+                        <option value="member">Member (K3S / Importir)</option>
+                        <option value="admin">Administrator</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Password (Default Member: migas123)</label>
+                    <div class="relative">
+                        <input type="password" id="reg-password" value="migas123" required class="w-full pl-3 pr-10 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm focus:ring-2 focus:ring-migas-500 outline-none">
+                        <button type="button" onclick="togglePasswordVisibility('reg-password', 'eye-reg')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                            <i id="eye-reg" class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">*Password awal untuk semua member diset otomatis ke <b>migas123</b> (bisa diubah setelah login).</p>
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fas fa-user-plus"></i> Daftar Akun
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== APLIKASI UTAMA (SETELAH LOGIN) ==================== -->
+    <div id="main-app" class="hidden flex-1 flex flex-col">
+        <!-- Navbar Atas -->
+        <header class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 sticky top-0 z-30 shadow-sm">
+            <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+                <!-- Logo & Judul -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="nav-logo-container" class="w-10 h-10 rounded-xl bg-migas-700 text-white flex items-center justify-center text-xl font-bold shrink-0 overflow-hidden shadow">
+                        <i class="fas fa-oil-well"></i>
+                    </div>
+                    <div class="truncate">
+                        <h1 id="nav-app-title" class="text-base sm:text-lg font-bold text-slate-800 dark:text-white truncate">Monitoring Barang Sewa Fasilitas Migas</h1>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Dashboard Pengawasan Saldo Awal, Realisasi Impor, Pergerakan & Ekspor</p>
+                    </div>
+                </div>
+
+                <!-- Kontrol Kanan: Dark Mode, Akun, Logout -->
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <!-- Toggle Dark/Light Mode -->
+                    <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition" title="Ganti Mode Tampilan">
+                        <i class="fas fa-moon dark:hidden"></i>
+                        <i class="fas fa-sun hidden dark:inline"></i>
+                    </button>
+
+                    <!-- Pengaturan Aplikasi (Khusus Admin) -->
+                    <button id="btn-admin-settings" onclick="openModal('modal-admin-settings')" class="hidden p-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 hover:bg-amber-100 transition text-xs font-semibold flex items-center gap-1.5" title="Ubah Logo, Judul & Kelola User">
+                        <i class="fas fa-cog"></i> <span class="hidden md:inline">Admin Panel</span>
+                    </button>
+
+                    <!-- Ganti Password Sendiri (Admin & Member) -->
+                    <button onclick="openModal('modal-change-password')" class="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-900/30 text-migas-700 dark:text-sky-300 hover:bg-sky-100 transition text-xs font-semibold flex items-center gap-1.5" title="Ubah Password Saya">
+                        <i class="fas fa-key"></i> <span class="hidden md:inline">Ubah Password</span>
+                    </button>
+
+                    <!-- Status Penyimpanan Server & Backup -->
+                    <div id="sync-status-badge" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold" title="Status Sinkronisasi Database">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span id="sync-status-text">Tersimpan</span>
+                    </div>
+
+                    <!-- Info User & Logout -->
+                    <div class="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700">
+                        <div class="text-right hidden sm:block">
+                            <div id="user-display-name" class="text-xs font-bold text-slate-800 dark:text-white">Administrator</div>
+                            <div id="user-display-role" class="text-[10px] uppercase font-semibold px-1.5 py-0.2 rounded bg-migas-100 text-migas-800 dark:bg-migas-900 dark:text-sky-300 inline-block">ADMIN</div>
+                        </div>
+                        <button onclick="handleLogout()" class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition" title="Keluar / Logout">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Konten Utama -->
+        <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+            <!-- Ringkasan KPI Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium mb-1">
+                        <span>TOTAL SALDO AWAL</span>
+                        <span class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300"><i class="fas fa-boxes-stacked"></i></span>
+                    </div>
+                    <div id="kpi-saldo-awal" class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-white">0</div>
+                    <div class="text-[11px] text-slate-400 mt-1">Input Manual K3S</div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <div class="flex items-center justify-between text-emerald-600 dark:text-emerald-400 text-xs font-medium mb-1">
+                        <span>MASUK / REALISASI IMPOR</span>
+                        <span class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center"><i class="fas fa-ship"></i></span>
+                    </div>
+                    <div id="kpi-masuk" class="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400">0</div>
+                    <div class="text-[11px] text-slate-400 mt-1">Dokumen PIB Fasilitas</div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <div class="flex items-center justify-between text-amber-600 dark:text-amber-400 text-xs font-medium mb-1">
+                        <span>PERPINDAHAN / PERGERAKAN</span>
+                        <span class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-900/30 flex items-center justify-center"><i class="fas fa-truck-moving"></i></span>
+                    </div>
+                    <div id="kpi-pergerakan" class="text-xl sm:text-2xl font-bold text-amber-600 dark:text-amber-400">0</div>
+                    <div class="text-[11px] text-slate-400 mt-1">Surat Rekomendasi</div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <div class="flex items-center justify-between text-rose-600 dark:text-rose-400 text-xs font-medium mb-1">
+                        <span>REALISASI EKSPOR</span>
+                        <span class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-900/30 flex items-center justify-center"><i class="fas fa-plane-departure"></i></span>
+                    </div>
+                    <div id="kpi-ekspor" class="text-xl sm:text-2xl font-bold text-rose-600 dark:text-rose-400">0</div>
+                    <div class="text-[11px] text-slate-400 mt-1">Dokumen PEB</div>
+                </div>
+
+                <div class="col-span-2 lg:col-span-1 bg-gradient-to-br from-migas-700 to-migas-900 text-white p-4 rounded-2xl shadow-md">
+                    <div class="flex items-center justify-between text-sky-200 text-xs font-medium mb-1">
+                        <span>SALDO AKHIR BARANG</span>
+                        <span class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white"><i class="fas fa-warehouse"></i></span>
+                    </div>
+                    <div id="kpi-saldo-akhir" class="text-2xl sm:text-3xl font-bold">0</div>
+                    <div class="text-[11px] text-sky-200 mt-1">Awal + Masuk - Pindah - Ekspor</div>
+                </div>
+            </div>
+
+            <!-- Grid Atas: Form Input Struktur Utama & Grafik Interaktif -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                
+                <!-- KOLOM KIRI (7 Kolom): STRUKTUR MENU UTAMA & INPUT DATA -->
+                <div class="xl:col-span-7 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden flex flex-col">
+                    <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60 dark:bg-slate-800/80">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                                <i class="fas fa-edit text-migas-600"></i> Input Data Monitoring Barang Sewa
+                            </h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Input manual per tahapan atau unggah langsung file Excel Realisasi Impor</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="downloadTemplateExcel()" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                                <i class="fas fa-download"></i> Template Excel
+                            </button>
+                            <label class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm transition">
+                                <i class="fas fa-file-excel"></i> Upload Excel Impor
+                                <input type="file" id="excel-upload" accept=".xlsx, .xls, .csv" onchange="handleExcelUpload(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="p-4 sm:p-5 space-y-5">
+                        <!-- IDENTITAS UTAMA (1 & 2) + MENU SEARCH KHUSUS IMPORTIR & K3S -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-xl bg-sky-50/70 dark:bg-slate-700/40 border border-sky-100 dark:border-slate-600">
+                            <!-- Kolom 1: Nama Importir / Vendor + Search Importir ybs -->
+                            <div class="space-y-2">
+                                <div>
+                                    <label class="block text-xs font-bold text-migas-900 dark:text-sky-300 uppercase mb-1">1. Nama Importir / Vendor <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="inp-importir" list="datalist-importir" placeholder="Diambil dari NAMA IMPORTIR..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-migas-500 outline-none">
+                                    <datalist id="datalist-importir"></datalist>
+                                </div>
+                                <!-- Menu Search khusus menemukan data Importir ybs -->
+                                <div class="p-2.5 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-sky-200 dark:border-slate-600">
+                                    <label class="block text-[11px] font-semibold text-migas-700 dark:text-sky-400 mb-1">
+                                        <i class="fas fa-search mr-1"></i> Cari & Tampilkan Data Importir ybs:
+                                    </label>
+                                    <div class="flex gap-1.5">
+                                        <div class="relative flex-1">
+                                            <input type="text" id="search-importir-box" list="datalist-importir" oninput="handleQuickEntitySearch('importir')" placeholder="Ketik / pilih nama Importir..." class="w-full pl-3 pr-7 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-xs focus:ring-2 focus:ring-migas-500 outline-none">
+                                            <button type="button" onclick="clearQuickEntitySearch('importir')" title="Reset Pencarian Importir" class="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-rose-500">
+                                                <i class="fas fa-times-circle text-xs"></i>
+                                            </button>
+                                        </div>
+                                        <button type="button" onclick="applyQuickEntityToForm('importir')" title="Gunakan ke Form Input" class="px-2.5 py-1.5 rounded-lg bg-migas-100 hover:bg-migas-200 dark:bg-migas-900/60 text-migas-800 dark:text-sky-300 text-[11px] font-semibold whitespace-nowrap transition">
+                                            <i class="fas fa-arrow-up"></i> Pilih
+                                        </button>
+                                    </div>
+                                    <div id="search-importir-status" class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 hidden"></div>
+                                </div>
+                            </div>
+
+                            <!-- Kolom 2: Nama K3S + Search K3S ybs -->
+                            <div class="space-y-2">
+                                <div>
+                                    <label class="block text-xs font-bold text-migas-900 dark:text-sky-300 uppercase mb-1">2. Nama K3S <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="inp-k3s" list="datalist-k3s" placeholder="Diambil dari NAMA INDENTOR..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-migas-500 outline-none">
+                                    <datalist id="datalist-k3s"></datalist>
+                                </div>
+                                <!-- Menu Search khusus menemukan data K3S ybs -->
+                                <div class="p-2.5 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-sky-200 dark:border-slate-600">
+                                    <label class="block text-[11px] font-semibold text-migas-700 dark:text-sky-400 mb-1">
+                                        <i class="fas fa-search mr-1"></i> Cari & Tampilkan Data K3S ybs:
+                                    </label>
+                                    <div class="flex gap-1.5">
+                                        <div class="relative flex-1">
+                                            <input type="text" id="search-k3s-box" list="datalist-k3s" oninput="handleQuickEntitySearch('k3s')" placeholder="Ketik / pilih nama K3S..." class="w-full pl-3 pr-7 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-xs focus:ring-2 focus:ring-migas-500 outline-none">
+                                            <button type="button" onclick="clearQuickEntitySearch('k3s')" title="Reset Pencarian K3S" class="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-rose-500">
+                                                <i class="fas fa-times-circle text-xs"></i>
+                                            </button>
+                                        </div>
+                                        <button type="button" onclick="applyQuickEntityToForm('k3s')" title="Gunakan ke Form Input" class="px-2.5 py-1.5 rounded-lg bg-migas-100 hover:bg-migas-200 dark:bg-migas-900/60 text-migas-800 dark:text-sky-300 text-[11px] font-semibold whitespace-nowrap transition">
+                                            <i class="fas fa-arrow-up"></i> Pilih
+                                        </button>
+                                    </div>
+                                    <div id="search-k3s-status" class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 hidden"></div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Uraian Barang <span class="text-rose-500">*</span></label>
+                                <input type="text" id="inp-uraian" placeholder="Contoh: Drilling Pipe 5 Inch / Wellhead Equipment" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-migas-500 outline-none">
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Satuan</label>
+                                    <input type="text" id="inp-satuan" placeholder="UNIT/SET" value="UNIT" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-migas-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">No. SKEP Fasilitas</label>
+                                    <input type="text" id="inp-skep" placeholder="KEP-123/..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-migas-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Tgl SKEP</label>
+                                    <input type="date" id="inp-tgl-skep" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-migas-500 outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB MENU TRANSAKSI (a. Saldo Awal, b. Masuk/Impor, c. Pergerakan, d. Ekspor) -->
+                        <div>
+                            <div class="flex flex-wrap gap-1.5 border-b border-slate-200 dark:border-slate-700 pb-2 mb-4">
+                                <button type="button" onclick="switchFormTab('saldo-awal')" id="ftab-saldo-awal" class="px-3 py-2 rounded-xl text-xs font-bold bg-migas-600 text-white transition">
+                                    a. Saldo Awal
+                                </button>
+                                <button type="button" onclick="switchFormTab('masuk-impor')" id="ftab-masuk-impor" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition">
+                                    b. Masuk / Realisasi Impor
+                                </button>
+                                <button type="button" onclick="switchFormTab('pergerakan')" id="ftab-pergerakan" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition">
+                                    c. Perpindahan / Pergerakan
+                                </button>
+                                <button type="button" onclick="switchFormTab('ekspor')" id="ftab-ekspor" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition">
+                                    d. Realisasi Ekspor
+                                </button>
+                            </div>
+
+                            <!-- PANEL A: SALDO AWAL -->
+                            <div id="fpanel-saldo-awal" class="space-y-3">
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-xs text-slate-600 dark:text-slate-300">
+                                    <i class="fas fa-info-circle text-migas-600 mr-1"></i> <b>Saldo Awal:</b> Nilai diinput manual oleh K3S sesuai dengan uraian barang terkait.
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold mb-1">Jumlah Saldo Awal</label>
+                                        <input type="number" id="inp-saldo-awal" min="0" step="any" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold mb-1">Kanwil Penerbit</label>
+                                        <input type="text" id="inp-kanwil" placeholder="Contoh: Kanwil DJBC Khusus Kepri" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold mb-1">Nilai Barang (USD)</label>
+                                        <input type="number" id="inp-nilai-usd" min="0" step="any" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- PANEL B: MASUK / REALISASI IMPOR -->
+                            <div id="fpanel-masuk-impor" class="hidden space-y-3">
+                                <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300">
+                                    <i class="fas fa-ship mr-1"></i> <b>Masuk Barang / Realisasi Impor:</b> Nomor dari <code>NO_PIB</code>, Tanggal dari <code>TGL_PIB</code>, Jumlah dari <code>JUMLAH</code>. (Dapat juga diisi otomatis via Upload Excel 25 Kolom).
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold mb-1">Nomor Dokumen (NO_PIB)</label>
+                                        <input type="text" id="inp-no-pib" placeholder="000123" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold mb-1">Tanggal PIB (TGL_PIB)</label>
+                                        <input type="date" id="inp-tgl-pib" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold mb-1">Jumlah Masuk Impor</label>
+                                        <input type="number" id="inp-jml-masuk" min="0" step="any" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold mb-1">Kode & Nama Kantor</label>
+                                        <input type="text" id="inp-kantor" placeholder="040300 / KPU Tanjung Priok" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold mb-1">Seri Barang / Pos Tarif</label>
+                                        <input type="text" id="inp-seri-hs" placeholder="Seri 1 / 8431.43.00" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold mb-1">Pemasok / Negara Asal</label>
+                                        <input type="text" id="inp-pemasok" placeholder="Schlumberger / USA" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- PANEL C: PERPINDAHAN / PERGERAKAN -->
+                            <div id="fpanel-pergerakan" class="hidden space-y-3">
+                                <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300">
+                                    <i class="fas fa-truck-moving mr-1"></i> <b>Perpindahan / Pergerakan (Eksistensi):</b> Input manual format <code>NOMOR / NOMOR SURAT REKOMENDASI / TANGGAL / LOKASI</code> serta Jumlah pergerakan.
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold mb-1">Nomor Urut / Reg</label>
+                                        <input type="text" id="inp-mov-nomor" placeholder="REG-001" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                    <div class="sm:col-span-2">
+                                        <label class="block text-xs font-semibold mb-1">Nomor Surat Rekomendasi</label>
+                                        <input type="text" id="inp-mov-rekom" placeholder="SR-045/SKKMA0000/2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold mb-1">Tgl Rekomendasi</label>
+                                        <input type="date" id="inp-mov-tgl" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold mb-1">Lokasi Tujuan</label>
+                                        <input type="text" id="inp-mov-lokasi" placeholder="Shorebase Batam / Natuna" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                    <div class="sm:col-span-2">
+                                        <label class="block text-xs font-semibold mb-1">Jumlah Barang Berpindah (Pengurang Saldo)</label>
+                                        <input type="number" id="inp-jml-pergerakan" min="0" step="any" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- PANEL D: REALISASI EKSPOR -->
+                            <div id="fpanel-ekspor" class="hidden space-y-3">
+                                <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 text-xs text-rose-800 dark:text-rose-300">
+                                    <i class="fas fa-plane-departure mr-1"></i> <b>Realisasi Ekspor (PEB):</b> Input dokumen Ekspor/PEB format <code>NOMOR PEB / TANGGAL / JUMLAH</code>.
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold mb-1">Nomor Dokumen Ekspor (PEB)</label>
+                                        <input type="text" id="inp-peb-nomor" placeholder="PEB-008912" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold mb-1">Tanggal PEB</label>
+                                        <input type="date" id="inp-peb-tgl" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold mb-1">Jumlah Ekspor</label>
+                                        <input type="number" id="inp-jml-ekspor" min="0" step="any" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tombol Simpan / Reset -->
+                        <div class="pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+                            <input type="hidden" id="edit-row-id" value="">
+                            <div class="text-xs text-slate-500 dark:text-slate-400">
+                                Rumus Otomatis: <span class="font-semibold text-slate-700 dark:text-slate-200">Saldo Akhir = Saldo Awal + Masuk - Pergerakan - Ekspor</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="resetForm()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                                    Reset Form
+                                </button>
+                                <button type="button" onclick="saveManualRecord()" id="btn-save-record" class="px-5 py-2 rounded-xl bg-migas-600 hover:bg-migas-700 text-white text-xs font-bold shadow-md flex items-center gap-2 transition">
+                                    <i class="fas fa-save"></i> Simpan Data Barang
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KOLOM KANAN (5 Kolom): GRAFIK INTERAKTIF TOTAL MASUK, KELUAR & SALDO AKHIR -->
+                <div class="xl:col-span-5 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 sm:p-5 flex flex-col justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                                <i class="fas fa-chart-pie text-migas-600"></i> Grafik Pergerakan & Saldo Barang
+                            </h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Perbandingan Masuk, Keluar (Pindah+Ekspor) & Saldo Akhir</p>
+                        </div>
+                        <!-- Pemilih Model Grafik -->
+                        <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-700 p-1 rounded-xl">
+                            <button onclick="changeChartType('bar')" id="chart-btn-bar" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-600 text-migas-700 dark:text-white shadow-sm transition" title="Grafik Batang">
+                                <i class="fas fa-chart-bar"></i> Bar
+                            </button>
+                            <button onclick="changeChartType('line')" id="chart-btn-line" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition" title="Grafik Garis">
+                                <i class="fas fa-chart-line"></i> Line
+                            </button>
+                            <button onclick="changeChartType('doughnut')" id="chart-btn-doughnut" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition" title="Grafik Donat">
+                                <i class="fas fa-chart-pie"></i> Doughnut
+                            </button>
+                            <button onclick="changeChartType('polarArea')" id="chart-btn-polarArea" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition" title="Grafik Polar">
+                                <i class="fas fa-bullseye"></i> Polar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="relative w-full h-64 sm:h-72 my-auto">
+                        <canvas id="monitoringChart"></canvas>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700 grid grid-cols-3 gap-2 text-center text-xs">
+                        <div class="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/20">
+                            <span class="block text-slate-500 dark:text-slate-400">Total Masuk</span>
+                            <span id="chart-stat-masuk" class="font-bold text-emerald-600 dark:text-emerald-400 text-sm">0</span>
+                        </div>
+                        <div class="p-2 rounded-xl bg-rose-50 dark:bg-rose-900/20">
+                            <span class="block text-slate-500 dark:text-slate-400">Total Keluar</span>
+                            <span id="chart-stat-keluar" class="font-bold text-rose-600 dark:text-rose-400 text-sm">0</span>
+                        </div>
+                        <div class="p-2 rounded-xl bg-sky-50 dark:bg-sky-900/20">
+                            <span class="block text-slate-500 dark:text-slate-400">Saldo Akhir</span>
+                            <span id="chart-stat-saldo" class="font-bold text-migas-600 dark:text-sky-400 text-sm">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== 3. HASIL REKAPITULASI DATA SEWA (TABEL LENGKAP) ==================== -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+                <!-- Toolbar Tabel -->
+                <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                            <i class="fas fa-table text-migas-600"></i> 3. Hasil Rekapitulasi Data Sewa Fasilitas Migas
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Menampilkan 50 data per halaman sesuai format pengawasan SKEP Fasilitas, Realisasi Impor, Eksistensi & Ekspor</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Pencarian -->
+                        <div class="relative flex-1 sm:flex-initial">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fas fa-search text-xs"></i></span>
+                            <input type="text" id="search-input" onkeyup="handleSearch()" placeholder="Cari Importir, K3S, Barang, PIB..." class="w-full sm:w-64 pl-8 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-xs focus:ring-2 focus:ring-migas-500 outline-none">
+                        </div>
+                        <!-- Filter K3S -->
+                        <select id="filter-k3s" onchange="handleSearch()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-xs outline-none">
+                            <option value="">Semua K3S</option>
+                        </select>
+                        <!-- Export Hasil Rekap Excel -->
+                        <button onclick="exportRekapExcel()" class="px-3.5 py-2 rounded-xl bg-migas-600 hover:bg-migas-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+                            <i class="fas fa-file-export"></i> Export Excel
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Wrapper Tabel Scroll Horizontal -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead class="table-header-group bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 uppercase font-bold border-b border-slate-300 dark:border-slate-600">
+                            <!-- Baris Header Utama (Grouped Headers sesuai struktur soal) -->
+                            <tr>
+                                <th rowspan="2" class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-600 text-center">NOMOR</th>
+                                <th rowspan="2" class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-600">NOMOR SKEP FASILITAS</th>
+                                <th rowspan="2" class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-600">TANGGAL</th>
+                                <th rowspan="2" class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-600 text-center">ITEM</th>
+                                <th rowspan="2" class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-600 min-w-[200px]">URAIAN BARANG</th>
+                                <th rowspan="2" class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-600 text-right bg-slate-200/60 dark:bg-slate-600/40">JUMLAH<br><span class="text-[10px] font-normal">(SALDO AWAL)</span></th>
+                                <th rowspan="2" class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-600">SATUAN</th>
+                                <th rowspan="2" class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-600">IMPORTIR</th>
+                                <th rowspan="2" class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-600">K3S</th>
+                                
+                                <!-- Group: REALISASI IMPOR -->
+                                <th colspan="3" class="px-3 py-1.5 border-r border-b border-slate-200 dark:border-slate-600 text-center bg-emerald-100/70 dark:bg-emerald-900/40 text-emerald-900 dark:text-emerald-300">REALISASI IMPOR</th>
+                                
+                                <!-- Group: EKSISTENSI / PERGERAKAN -->
+                                <th colspan="5" class="px-3 py-1.5 border-r border-b border-slate-200 dark:border-slate-600 text-center bg-amber-100/70 dark:bg-amber-900/40 text-amber-900 dark:text-amber-300">EKSISTENSI (PERPINDAHAN / PERGERAKAN)</th>
+                                
+                                <!-- Group: REALISASI EKSPOR -->
+                                <th colspan="3" class="px-3 py-1.5 border-r border-b border-slate-200 dark:border-slate-600 text-center bg-rose-100/70 dark:bg-rose-900/40 text-rose-900 dark:text-rose-300">REALISASI EKSPOR</th>
+                                
+                                <th rowspan="2" class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-600 text-right bg-sky-100/80 dark:bg-sky-900/40 text-migas-900 dark:text-sky-300">SALDO AKHIR</th>
+                                
+                                <!-- Group: KETERANGAN & NILAI -->
+                                <th colspan="2" class="px-3 py-1.5 border-r border-b border-slate-200 dark:border-slate-600 text-center bg-slate-200/70 dark:bg-slate-600/50">KETERANGAN & NILAI BARANG</th>
+                                
+                                <th rowspan="2" class="px-3 py-2.5 text-center sticky right-0 bg-slate-100 dark:bg-slate-700 z-10">AKSI</th>
+                            </tr>
+                            <!-- Baris Sub-Header -->
+                            <tr class="text-[11px]">
+                                <!-- Sub Realisasi Impor -->
+                                <th class="px-3 py-2 border-r border-slate-200 dark:border-slate-600 bg-emerald-50/70 dark:bg-emerald-900/20">NOMOR DOKUMEN</th>
+                                <th class="px-3 py-2 border-r border-slate-200 dark:border-slate-600 bg-emerald-50/70 dark:bg-emerald-900/20">TANGGAL</th>
+                                <th class="px-3 py-2 border-r border-slate-200 dark:border-slate-600 text-right bg-emerald-50/70 dark:bg-emerald-900/20">JUMLAH</th>
+                                
+                                <!-- Sub Eksistensi -->
+                                <th class="px-3 py-2 border-r border-slate-200 dark:border-slate-600 bg-amber-50/70 dark:bg-amber-900/20">NOMOR</th>
+                                <th class="px-3 py-2 border-r border-slate-200 dark:border-slate-600 bg-amber-50/70 dark:bg-amber-900/20">NO. SURAT REKOMENDASI</th>
+                                <th class="px-3 py-2 border-r border-slate-200 dark:border-slate-600 bg-amber-50/70 dark:bg-amber-900/20">TANGGAL</th>
+                                <th class="px-3 py-2 border-r border-slate-200 dark:border-slate-600 bg-amber-50/70 dark:bg-amber-900/20">LOKASI</th>
+                                <th class="px-3 py-2 border-r border-slate-200 dark:border-slate-600 text-right bg-amber-50/70 dark:bg-amber-900/20">JML PINDAH</th>
+                                
+                                <!-- Sub Realisasi Ekspor -->
+                                <th class="px-3 py-2 border-r border-slate-200 dark:border-slate-600 bg-rose-50/70 dark:bg-rose-900/20">NOMOR PEB</th>
+                                <th class="px-3 py-2 border-r border-slate-200 dark:border-slate-600 bg-rose-50/70 dark:bg-rose-900/20">TANGGAL</th>
+                                <th class="px-3 py-2 border-r border-slate-200 dark:border-slate-600 text-right bg-rose-50/70 dark:bg-rose-900/20">JUMLAH</th>
+
+                                <!-- Sub Keterangan & Nilai -->
+                                <th class="px-3 py-2 border-r border-slate-200 dark:border-slate-600">KANWIL PENERBIT</th>
+                                <th class="px-3 py-2 border-r border-slate-200 dark:border-slate-600 text-right">USD</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rekap-table-body" class="divide-y divide-slate-200 dark:divide-slate-700">
+                            <!-- Data dirender via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Footer Pagination (50 data per halaman) -->
+                <div class="p-4 border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400">
+                    <div>
+                        Menampilkan <span id="page-start" class="font-bold text-slate-800 dark:text-white">0</span> - <span id="page-end" class="font-bold text-slate-800 dark:text-white">0</span> dari <span id="total-records" class="font-bold text-slate-800 dark:text-white">0</span> data (50 data/halaman)
+                    </div>
+                    <div class="flex items-center gap-1.5" id="pagination-controls">
+                        <!-- Tombol Pagination dirender via JS -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== MODAL 1: UBAH PASSWORD SENDIRI (ADMIN & MEMBER) ==================== -->
+    <div id="modal-change-password" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div class="p-4 bg-migas-800 text-white flex items-center justify-between">
+                <h3 class="font-bold text-sm flex items-center gap-2"><i class="fas fa-key"></i> Ubah Password Akun Saya</h3>
+                <button onclick="closeModal('modal-change-password')" class="text-white/80 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <form onsubmit="handleChangePassword(event)" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Password Lama</label>
+                    <div class="relative">
+                        <input type="password" id="cp-old" required class="w-full pl-3 pr-10 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm">
+                        <button type="button" onclick="togglePasswordVisibility('cp-old', 'eye-cp1')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400">
+                            <i id="eye-cp1" class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Password Baru</label>
+                    <div class="relative">
+                        <input type="password" id="cp-new" required class="w-full pl-3 pr-10 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm">
+                        <button type="button" onclick="togglePasswordVisibility('cp-new', 'eye-cp2')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400">
+                            <i id="eye-cp2" class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Konfirmasi Password Baru</label>
+                    <div class="relative">
+                        <input type="password" id="cp-confirm" required class="w-full pl-3 pr-10 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm">
+                        <button type="button" onclick="togglePasswordVisibility('cp-confirm', 'eye-cp3')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400">
+                            <i id="eye-cp3" class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-change-password')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-semibold">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-migas-600 hover:bg-migas-700 text-white text-xs font-bold">Simpan Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: ADMIN PANEL (UBAH LOGO, JUDUL & KELOLA MEMBER) ==================== -->
+    <div id="modal-admin-settings" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="p-4 bg-amber-600 text-white flex items-center justify-between">
+                <h3 class="font-bold text-sm flex items-center gap-2"><i class="fas fa-tools"></i> Pengaturan Administrator (Branding & Akun Member)</h3>
+                <button onclick="closeModal('modal-admin-settings')" class="text-white/80 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-6">
+                <!-- Bagian 1: Ubah Nama Judul & Logo Aplikasi -->
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-migas-700 dark:text-sky-400 border-b pb-1">1. Identitas & Tampilan Aplikasi</h4>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Nama Judul Aplikasi</label>
+                        <input type="text" id="admin-input-title" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Upload File Logo Baru (PNG/JPG/SVG)</label>
+                            <input type="file" id="admin-input-logo-file" accept="image/*" onchange="previewAdminLogo(event)" class="w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-migas-50 file:text-migas-700 hover:file:bg-migas-100">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Atau Pilih Ikon Bawaan</label>
+                            <select id="admin-select-icon" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm">
+                                <option value="fa-oil-well">Menara Pengeboran Migas</option>
+                                <option value="fa-industry">Kilang & Industri Migas</option>
+                                <option value="fa-ship">Kapal Logistik & Impor</option>
+                                <option value="fa-shield-halved">Pengawasan Kepabeanan</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex justify-end">
+                        <button onclick="saveBrandingSettings()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow">
+                            <i class="fas fa-check mr-1"></i> Terapkan Judul & Logo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bagian 2: Daftar Akun & Reset Password Default Member -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between border-b pb-1">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-migas-700 dark:text-sky-400">2. Daftar Akun Pengguna (Admin & Member)</h4>
+                        <span class="text-[11px] text-slate-500">Password Default Member: <b>migas123</b></span>
+                    </div>
+                    <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl">
+                        <table class="w-full text-xs text-left">
+                            <thead class="bg-slate-100 dark:bg-slate-700 font-bold">
+                                <tr>
+                                    <th class="px-3 py-2">Username</th>
+                                    <th class="px-3 py-2">Nama / Instansi</th>
+                                    <th class="px-3 py-2">Role</th>
+                                    <th class="px-3 py-2">Password Saat Ini</th>
+                                    <th class="px-3 py-2 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-users-tbody" class="divide-y divide-slate-200 dark:divide-slate-700">
+                                <!-- Dirender via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Bagian 3: Backup & Restore Database Internal -->
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-migas-700 dark:text-sky-400 border-b pb-1">3. Cadangkan & Pulihkan Data (Server / Arsip Internal)</h4>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Seluruh data otomatis tersimpan di server aplikasi. Anda juga dapat mengunduh arsip cadangan (.json) untuk disimpan di server lokal instansi.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="exportDatabaseBackup()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+                            <i class="fas fa-database"></i> Unduh Backup Data (.JSON)
+                        </button>
+                        <label class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition">
+                            <i class="fas fa-upload"></i> Pulihkan dari File Backup
+                            <input type="file" accept=".json" onchange="importDatabaseBackup(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: DETAIL 25 KOLOM REALISASI IMPOR ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==================== KONFIGURASI PENYIMPANAN SERVER TERPUSAT ====================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        let db = null;
+        let auth = null;
+        let cloudUser = null;
+        let isSyncingFromCloud = false;
+
+        async function initCloudStorage() {
+            if (!firebaseConfig) return;
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    cloudUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    cloudUser = cred.user;
+                }
+
+                if (!cloudUser) return;
+
+                // Listener real-time untuk menyinkronkan data aplikasi & akun
+                const stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'migas_monitoring_state', 'main_store');
+                onSnapshot(stateDocRef, (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        isSyncingFromCloud = true;
+                        if (data.appConfig) {
+                            appConfig = data.appConfig;
+                            applyBrandingUI();
+                        }
+                        if (Array.isArray(data.users) && data.users.length > 0) {
+                            users = data.users;
+                            if (currentUser) {
+                                const updatedMe = users.find(u => u.username === currentUser.username);
+                                if (updatedMe) currentUser = updatedMe;
+                            }
+                            if (!document.getElementById('modal-admin-settings').classList.contains('hidden')) {
+                                renderAdminUsersTable();
+                            }
+                        }
+                        if (Array.isArray(data.records)) {
+                            records = data.records;
+                            if (currentUser) refreshAllData();
+                        }
+                        isSyncingFromCloud = false;
+                        updateSyncBadge("Tersinkronisasi", "emerald");
+                    } else {
+                        // Inisialisasi data awal ke server jika belum ada
+                        saveStateToServer();
+                    }
+                }, (err) => {
+                    console.error("Sync error:", err);
+                    updateSyncBadge("Mode Offline", "amber");
+                });
+            } catch (e) {
+                console.error("Init storage error:", e);
+                updateSyncBadge("Mode Lokal", "amber");
+            }
+        }
+
+        function updateSyncBadge(text, color) {
+            const badge = document.getElementById('sync-status-badge');
+            const label = document.getElementById('sync-status-text');
+            if (!badge || !label) return;
+            label.textContent = text;
+            if (color === 'amber') {
+                badge.className = "hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-[11px] font-semibold";
+            } else {
+                badge.className = "hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold";
+            }
+        }
+
+        // Fungsi global untuk menyimpan perubahan ke server setiap kali ada aksi
+        window.saveStateToServer = async function() {
+            if (isSyncingFromCloud || !db || !cloudUser) return;
+            try {
+                updateSyncBadge("Menyimpan...", "amber");
+                const stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'migas_monitoring_state', 'main_store');
+                await setDoc(stateDocRef, {
+                    appConfig: appConfig,
+                    users: users,
+                    records: records,
+                    updatedAt: new Date().toISOString()
+                });
+                updateSyncBadge("Tersimpan", "emerald");
+            } catch (err) {
+                console.error("Gagal menyimpan ke server:", err);
+                updateSyncBadge("Gagal Simpan", "amber");
+            }
+        };
+
+        // Fungsi Backup & Restore file JSON untuk arsip server internal
+        window.exportDatabaseBackup = function() {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                appConfig,
+                users,
+                records
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Backup_Monitoring_Migas_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("File backup JSON berhasil diunduh!", "success");
+        };
+
+        window.importDatabaseBackup = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed.appConfig) appConfig = parsed.appConfig;
+                    if (Array.isArray(parsed.users)) users = parsed.users;
+                    if (Array.isArray(parsed.records)) records = parsed.records;
+
+                    applyBrandingUI();
+                    renderAdminUsersTable();
+                    refreshAllData();
+                    window.saveStateToServer();
+                    showToast("Data berhasil dipulihkan dari file backup!", "success");
+                } catch (err) {
+                    showToast("Format file backup tidak valid!", "error");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = "";
+        };
+
+        window.addEventListener('DOMContentLoaded', initCloudStorage);
+    </script>
+
+    <script>
+        // ==================== STATE & INISIALISASI DATA ====================
+        const DEFAULT_MEMBER_PASS = "migas123";
+        
+        // State Aplikasi (In-Memory dengan contoh data realistis migas)
+        let appConfig = {
+            title: "Monitoring Barang Sewa Fasilitas Migas",
+            logoType: "icon", // 'icon' atau 'image'
+            logoValue: "fa-oil-well"
+        };
+
+        let users = [
+            { username: "admin", password: "123", fullName: "Administrator Kepabeanan", role: "admin" },
+            { username: "member", password: DEFAULT_MEMBER_PASS, fullName: "Member K3S Umum", role: "member" },
+            { username: "k3s_pertamina", password: DEFAULT_MEMBER_PASS, fullName: "PT Pertamina Hulu Mahakam", role: "member" },
+            { username: "k3s_medco", password: DEFAULT_MEMBER_PASS, fullName: "Medco E&P Natuna Ltd.", role: "member" }
+        ];
+        // Set password admin awal agar mudah diingat sesuai info login
+        users[0].password = "admin123";
+
+        let currentUser = null;
+        let tempUploadedLogoDataUrl = null;
+
+        // Data Monitoring Barang Sewa Fasilitas Migas
+        let records = [
+            {
+                id: 1,
+                noSkep: "KEP-104/WBC.02/2026",
+                tglSkep: "2026-01-12",
+                item: 1,
+                uraianBarang: "OFFSHORE DRILLING RIG & BOP STACK SYSTEM",
+                saldoAwal: 10,
+                satuan: "UNIT",
+                importir: "PT SCHLUMBERGER GEOPHYSICS NUSANTARA",
+                k3s: "PT PERTAMINA HULU MAHAKAM",
+                // b. Masuk / Realisasi Impor
+                noPib: "004521",
+                tglPib: "2026-02-05",
+                jmlMasuk: 5,
+                // c. Perpindahan / Pergerakan
+                movNomor: "REG-01/2026",
+                movNoRekom: "SR-112/SKKMA0000/2026/S0",
+                movTgl: "2026-04-10",
+                movLokasi: "HANDIL BASE - KALIMANTAN TIMUR",
+                jmlPergerakan: 2,
+                // d. Realisasi Ekspor
+                pebNomor: "PEB-001928",
+                pebTgl: "2026-08-18",
+                jmlEkspor: 3,
+                // Keterangan & Nilai
+                kanwilPenerbit: "Kanwil DJBC Kalimantan Bagian Timur",
+                nilaiUsd: 1250000,
+                // Metadata 25 Kolom Excel
+                extraExcel: {
+                    KD_KANTOR: "090100", NM_KANTOR: "KPPBC TMP B BALIKPAPAN", KD_SKEP_FAS: "54",
+                    FASILITAS: "PEMBEBASAN BM MIGAS SEWA", SERI_BARANG: "1", POS_TARIF: "8430.41.00",
+                    JENIS_SATUAN: "UNIT", CIF_BRG: "1250000", CIF_HDR: "1250000", VALUTA: "USD",
+                    NDPBM: "15850", NILAI_PABEAN: "19812500000", NAMA_PEMASOK: "CAMERON INTERNATIONAL CORP",
+                    NEGARA_ASAL: "SINGAPORE (SG)", BM: "0", PPN: "0", PPH: "0", PPNBM: "0"
+                }
+            },
+            {
+                id: 2,
+                noSkep: "KEP-219/WBC.01/2026",
+                tglSkep: "2026-02-18",
+                item: 2,
+                uraianBarang: "SUBSEA CHRISTMAS TREE & WELLHEAD ASSEMBLY",
+                saldoAwal: 4,
+                satuan: "SET",
+                importir: "PT BAKER HUGHES INDONESIA",
+                k3s: "MEDCO E&P NATUNA LTD.",
+                noPib: "011892",
+                tglPib: "2026-03-14",
+                jmlMasuk: 6,
+                movNomor: "REG-02/2026",
+                movNoRekom: "SR-209/SKKMA0000/2026/S0",
+                movTgl: "2026-05-22",
+                movLokasi: "MATAK BASE - KEPULAUAN ANAMBAS",
+                jmlPergerakan: 1,
+                pebNomor: "PEB-003410",
+                pebTgl: "2026-09-02",
+                jmlEkspor: 2,
+                kanwilPenerbit: "Kanwil DJBC Khusus Kepulauan Riau",
+                nilaiUsd: 890000,
+                extraExcel: {
+                    KD_KANTOR: "020100", NM_KANTOR: "KPPBC TMP B BATAM", KD_SKEP_FAS: "54",
+                    FASILITAS: "PEMBEBASAN BM MIGAS SEWA", SERI_BARANG: "1", POS_TARIF: "8481.80.99",
+                    JENIS_SATUAN: "SET", CIF_BRG: "890000", CIF_HDR: "890000", VALUTA: "USD",
+                    NDPBM: "15900", NILAI_PABEAN: "14151000000", NAMA_PEMASOK: "BAKER HUGHES SINGAPORE PTE",
+                    NEGARA_ASAL: "UNITED STATES (US)", BM: "0", PPN: "0", PPH: "0", PPNBM: "0"
+                }
+            },
+            {
+                id: 3,
+                noSkep: "KEP-305/WBC.07/2026",
+                tglSkep: "2026-03-01",
+                item: 3,
+                uraianBarang: "HIGH PRESSURE MUD PUMP & CENTRIFUGE",
+                saldoAwal: 8,
+                satuan: "UNIT",
+                importir: "PT HALLIBURTON INDONESIA",
+                k3s: "EXXONMOBIL CEPU LIMITED",
+                noPib: "024510",
+                tglPib: "2026-04-02",
+                jmlMasuk: 4,
+                movNomor: "REG-03/2026",
+                movNoRekom: "SR-315/SKKMA0000/2026/S0",
+                movTgl: "2026-06-15",
+                movLokasi: "BANYU URIP - BOJONEGORO",
+                jmlPergerakan: 3,
+                pebNomor: "",
+                pebTgl: "",
+                jmlEkspor: 0,
+                kanwilPenerbit: "Kanwil DJBC Jawa Timur I",
+                nilaiUsd: 430000,
+                extraExcel: {
+                    KD_KANTOR: "070100", NM_KANTOR: "KPPBC TMP TANJUNG PERAK", KD_SKEP_FAS: "54",
+                    FASILITAS: "PEMBEBASAN BM MIGAS SEWA", SERI_BARANG: "2", POS_TARIF: "8413.50.90",
+                    JENIS_SATUAN: "UNIT", CIF_BRG: "430000", CIF_HDR: "430000", VALUTA: "USD",
+                    NDPBM: "15880", NILAI_PABEAN: "6828400000", NAMA_PEMASOK: "HALLIBURTON ENERGY SERVICES",
+                    NEGARA_ASAL: "UNITED KINGDOM (GB)", BM: "0", PPN: "0", PPH: "0", PPNBM: "0"
+                }
+            }
+        ];
+
+        // State Pagination & Filter
+        let currentPage = 1;
+        const itemsPerPage = 50; // Sesuai permintaan: pagination 50 data
+        let filteredRecords = [...records];
+        let chartInstance = null;
+        let currentChartType = 'bar';
+
+        // ==================== FUNGSI BANTUAN & NOTIFIKASI ====================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-migas-700 text-white',
+                warning: 'bg-amber-500 text-white'
+            };
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                info: 'fa-info-circle',
+                warning: 'fa-exclamation-triangle'
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2.5 pointer-events-auto transform transition-all duration-300 translate-x-0`;
+            toast.innerHTML = `<i class="fas ${icons[type]} text-sm"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-x-4');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            html.classList.toggle('dark');
+            if (chartInstance) updateChart();
+        }
+
+        function togglePasswordVisibility(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+            if (id === 'modal-admin-settings') {
+                document.getElementById('admin-input-title').value = appConfig.title;
+                renderAdminUsersTable();
+            }
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function formatNumber(num) {
+            const val = parseFloat(num) || 0;
+            return val.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+        }
+
+        // Hitung Saldo Akhir: (Saldo Awal + Masuk Barang - Perpindahan/Pergerakan - Ekspor Barang)
+        function calculateSaldoAkhir(item) {
+            const awal = parseFloat(item.saldoAwal) || 0;
+            const masuk = parseFloat(item.jmlMasuk) || 0;
+            const pindah = parseFloat(item.jmlPergerakan) || 0;
+            const ekspor = parseFloat(item.jmlEkspor) || 0;
+            return awal + masuk - pindah - ekspor;
+        }
+
+        // ==================== SISTEM AUTHENTIKASI & MANAJEMEN AKUN ====================
+        function switchAuthTab(tab) {
+            const formLogin = document.getElementById('form-login');
+            const formReg = document.getElementById('form-register');
+            const tabLogin = document.getElementById('tab-login');
+            const tabReg = document.getElementById('tab-register');
+
+            if (tab === 'login') {
+                formLogin.classList.remove('hidden');
+                formReg.classList.add('hidden');
+                tabLogin.className = "flex-1 py-3 text-sm font-semibold border-b-2 border-migas-600 text-migas-600 dark:text-sky-400 dark:border-sky-400";
+                tabReg.className = "flex-1 py-3 text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400";
+            } else {
+                formLogin.classList.add('hidden');
+                formReg.classList.remove('hidden');
+                tabReg.className = "flex-1 py-3 text-sm font-semibold border-b-2 border-emerald-600 text-emerald-600 dark:text-emerald-400 dark:border-emerald-400";
+                tabLogin.className = "flex-1 py-3 text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400";
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const uname = document.getElementById('login-username').value.trim();
+            const pass = document.getElementById('login-password').value;
+
+            const found = users.find(u => u.username.toLowerCase() === uname.toLowerCase() && u.password === pass);
+            if (!found) {
+                showToast("Username atau password salah!", "error");
+                return;
+            }
+
+            currentUser = found;
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+
+            // Update UI User
+            document.getElementById('user-display-name').textContent = currentUser.fullName;
+            const roleBadge = document.getElementById('user-display-role');
+            roleBadge.textContent = currentUser.role.toUpperCase();
+
+            if (currentUser.role === 'admin') {
+                document.getElementById('btn-admin-settings').classList.remove('hidden');
+                roleBadge.className = "text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 inline-block";
+            } else {
+                document.getElementById('btn-admin-settings').classList.add('hidden');
+                roleBadge.className = "text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-sky-100 text-migas-800 dark:bg-sky-900/50 dark:text-sky-300 inline-block";
+            }
+
+            applyBrandingUI();
+            refreshAllData();
+            showToast(`Selamat datang, ${currentUser.fullName}!`, "success");
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const fullName = document.getElementById('reg-fullname').value.trim();
+            const username = document.getElementById('reg-username').value.trim();
+            const role = document.getElementById('reg-role').value;
+            // Jika member, pastikan default awal bisa menggunakan migas123 jika tidak diubah
+            const password = document.getElementById('reg-password').value || DEFAULT_MEMBER_PASS;
+
+            if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+                showToast("Username sudah terdaftar, gunakan username lain.", "error");
+                return;
+            }
+
+            users.push({ username, password, fullName, role });
+            if (window.saveStateToServer) window.saveStateToServer();
+            showToast(`Akun ${username} berhasil dibuat! Silakan login.`, "success");
+            document.getElementById('login-username').value = username;
+            document.getElementById('login-password').value = password;
+            switchAuthTab('login');
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            document.getElementById('login-password').value = '';
+            showToast("Anda telah keluar dari sistem.", "info");
+        }
+
+        function handleChangePassword(e) {
+            e.preventDefault();
+            const oldPass = document.getElementById('cp-old').value;
+            const newPass = document.getElementById('cp-new').value;
+            const confirmPass = document.getElementById('cp-confirm').value;
+
+            if (oldPass !== currentUser.password) {
+                showToast("Password lama tidak sesuai!", "error");
+                return;
+            }
+            if (newPass.length < 4) {
+                showToast("Password baru minimal 4 karakter.", "warning");
+                return;
+            }
+            if (newPass !== confirmPass) {
+                showToast("Konfirmasi password baru tidak cocok!", "error");
+                return;
+            }
+
+            currentUser.password = newPass;
+            const idx = users.findIndex(u => u.username === currentUser.username);
+            if (idx !== -1) users[idx].password = newPass;
+
+            if (window.saveStateToServer) window.saveStateToServer();
+            e.target.reset();
+            closeModal('modal-change-password');
+            showToast("Password berhasil diperbarui!", "success");
+        }
+
+        // ==================== ADMIN PANEL: BRANDING & USER MANAGEMENT ====================
+        function previewAdminLogo(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                tempUploadedLogoDataUrl = e.target.result;
+                showToast("Gambar logo siap diterapkan.", "info");
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveBrandingSettings() {
+            const newTitle = document.getElementById('admin-input-title').value.trim();
+            const selectedIcon = document.getElementById('admin-select-icon').value;
+
+            if (newTitle) appConfig.title = newTitle;
+
+            if (tempUploadedLogoDataUrl) {
+                appConfig.logoType = 'image';
+                appConfig.logoValue = tempUploadedLogoDataUrl;
+                tempUploadedLogoDataUrl = null;
+            } else {
+                appConfig.logoType = 'icon';
+                appConfig.logoValue = selectedIcon;
+            }
+
+            applyBrandingUI();
+            if (window.saveStateToServer) window.saveStateToServer();
+            showToast("Logo & Judul Aplikasi berhasil diubah!", "success");
+        }
+
+        function applyBrandingUI() {
+            document.title = appConfig.title;
+            document.getElementById('auth-app-title').textContent = appConfig.title;
+            document.getElementById('nav-app-title').textContent = appConfig.title;
+
+            const authLogo = document.getElementById('auth-logo-container');
+            const navLogo = document.getElementById('nav-logo-container');
+
+            if (appConfig.logoType === 'image') {
+                authLogo.innerHTML = `<img src="${appConfig.logoValue}" alt="Logo" class="w-full h-full object-cover">`;
+                navLogo.innerHTML = `<img src="${appConfig.logoValue}" alt="Logo" class="w-full h-full object-cover">`;
+            } else {
+                authLogo.innerHTML = `<i class="fas ${appConfig.logoValue}"></i>`;
+                navLogo.innerHTML = `<i class="fas ${appConfig.logoValue}"></i>`;
+            }
+        }
+
+        function renderAdminUsersTable() {
+            const tbody = document.getElementById('admin-users-tbody');
+            tbody.innerHTML = users.map((u, idx) => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                    <td class="px-3 py-2 font-semibold">${u.username}</td>
+                    <td class="px-3 py-2">${u.fullName}</td>
+                    <td class="px-3 py-2 uppercase"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${u.role === 'admin' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}">${u.role}</span></td>
+                    <td class="px-3 py-2 font-mono text-slate-500">${u.password}</td>
+                    <td class="px-3 py-2 text-right">
+                        ${u.role === 'member' ? `<button onclick="resetMemberPassword(${idx})" class="px-2 py-1 rounded bg-slate-200 dark:bg-slate-600 hover:bg-slate-300 text-[11px] font-semibold">Reset ke migas123</button>` : '<span class="text-slate-400 italic">Admin Utama</span>'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function resetMemberPassword(idx) {
+            users[idx].password = DEFAULT_MEMBER_PASS;
+            renderAdminUsersTable();
+            if (window.saveStateToServer) window.saveStateToServer();
+            showToast(`Password ${users[idx].username} direset ke "${DEFAULT_MEMBER_PASS}"`, "success");
+        }
+
+        // ==================== FORM INPUT MANUAL & TAB NAVIGASI ====================
+        function switchFormTab(tabName) {
+            const tabs = ['saldo-awal', 'masuk-impor', 'pergerakan', 'ekspor'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`ftab-${t}`);
+                const panel = document.getElementById(`fpanel-${t}`);
+                if (t === tabName) {
+                    btn.className = "px-3 py-2 rounded-xl text-xs font-bold bg-migas-600 text-white shadow-sm transition";
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.className = "px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition";
+                    panel.classList.add('hidden');
+                }
+            });
+        }
+
+        function saveManualRecord() {
+            const importir = document.getElementById('inp-importir').value.trim();
+            const k3s = document.getElementById('inp-k3s').value.trim();
+            const uraian = document.getElementById('inp-uraian').value.trim();
+
+            if (!importir || !k3s || !uraian) {
+                showToast("Harap isi Nama Importir/Vendor, Nama K3S, dan Uraian Barang!", "error");
+                return;
+            }
+
+            const editId = document.getElementById('edit-row-id').value;
+            const recordObj = {
+                id: editId ? parseInt(editId) : Date.now(),
+                noSkep: document.getElementById('inp-skep').value.trim() || "-",
+                tglSkep: document.getElementById('inp-tgl-skep').value || "-",
+                item: editId ? (records.find(r => r.id == editId)?.item || records.length + 1) : records.length + 1,
+                uraianBarang: uraian,
+                saldoAwal: parseFloat(document.getElementById('inp-saldo-awal').value) || 0,
+                satuan: document.getElementById('inp-satuan').value.trim() || "UNIT",
+                importir: importir,
+                k3s: k3s,
+                // b. Masuk Impor
+                noPib: document.getElementById('inp-no-pib').value.trim(),
+                tglPib: document.getElementById('inp-tgl-pib').value,
+                jmlMasuk: parseFloat(document.getElementById('inp-jml-masuk').value) || 0,
+                // c. Pergerakan
+                movNomor: document.getElementById('inp-mov-nomor').value.trim(),
+                movNoRekom: document.getElementById('inp-mov-rekom').value.trim(),
+                movTgl: document.getElementById('inp-mov-tgl').value,
+                movLokasi: document.getElementById('inp-mov-lokasi').value.trim(),
+                jmlPergerakan: parseFloat(document.getElementById('inp-jml-pergerakan').value) || 0,
+                // d. Ekspor
+                pebNomor: document.getElementById('inp-peb-nomor').value.trim(),
+                pebTgl: document.getElementById('inp-peb-tgl').value,
+                jmlEkspor: parseFloat(document.getElementById('inp-jml-ekspor').value) || 0,
+                // Keterangan & Nilai
+                kanwilPenerbit: document.getElementById('inp-kanwil').value.trim() || "-",
+                nilaiUsd: parseFloat(document.getElementById('inp-nilai-usd').value) || 0,
+                extraExcel: {
+                    NM_KANTOR: document.getElementById('inp-kantor').value.trim() || "-",
+                    SERI_BARANG: document.getElementById('inp-seri-hs').value.trim() || "-",
+                    NAMA_PEMASOK: document.getElementById('inp-pemasok').value.trim() || "-"
+                }
+            };
+
+            if (editId) {
+                const idx = records.findIndex(r => r.id == editId);
+                if (idx !== -1) records[idx] = { ...records[idx], ...recordObj };
+                showToast("Data barang berhasil diperbarui!", "success");
+            } else {
+                records.unshift(recordObj);
+                showToast("Data barang baru berhasil ditambahkan!", "success");
+            }
+
+            resetForm();
+            refreshAllData();
+            if (window.saveStateToServer) window.saveStateToServer();
+        }
+
+        function editRecord(id) {
+            const item = records.find(r => r.id === id);
+            if (!item) return;
+
+            document.getElementById('edit-row-id').value = item.id;
+            document.getElementById('inp-importir').value = item.importir;
+            document.getElementById('inp-k3s').value = item.k3s;
+            document.getElementById('inp-uraian').value = item.uraianBarang;
+            document.getElementById('inp-satuan').value = item.satuan;
+            document.getElementById('inp-skep').value = item.noSkep === '-' ? '' : item.noSkep;
+            document.getElementById('inp-tgl-skep').value = item.tglSkep === '-' ? '' : item.tglSkep;
+
+            document.getElementById('inp-saldo-awal').value = item.saldoAwal;
+            document.getElementById('inp-kanwil').value = item.kanwilPenerbit === '-' ? '' : item.kanwilPenerbit;
+            document.getElementById('inp-nilai-usd').value = item.nilaiUsd;
+
+            document.getElementById('inp-no-pib').value = item.noPib || '';
+            document.getElementById('inp-tgl-pib').value = item.tglPib || '';
+            document.getElementById('inp-jml-masuk').value = item.jmlMasuk || 0;
+
+            document.getElementById('inp-mov-nomor').value = item.movNomor || '';
+            document.getElementById('inp-mov-rekom').value = item.movNoRekom || '';
+            document.getElementById('inp-mov-tgl').value = item.movTgl || '';
+            document.getElementById('inp-mov-lokasi').value = item.movLokasi || '';
+            document.getElementById('inp-jml-pergerakan').value = item.jmlPergerakan || 0;
+
+            document.getElementById('inp-peb-nomor').value = item.pebNomor || '';
+            document.getElementById('inp-peb-tgl').value = item.pebTgl || '';
+            document.getElementById('inp-jml-ekspor').value = item.jmlEkspor || 0;
+
+            document.getElementById('btn-save-record').innerHTML = `<i class="fas fa-sync-alt"></i> Update Data Barang`;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast("Mode edit aktif. Silakan ubah data pada form di atas.", "info");
+        }
+
+        function deleteRecord(id) {
+            records = records.filter(r => r.id !== id);
+            refreshAllData();
+            if (window.saveStateToServer) window.saveStateToServer();
+            showToast("Baris data telah dihapus.", "warning");
+        }
+
+        function resetForm() {
+            document.getElementById('edit-row-id').value = '';
+            document.getElementById('inp-importir').value = '';
+            document.getElementById('inp-k3s').value = '';
+            document.getElementById('inp-uraian').value = '';
+            document.getElementById('inp-satuan').value = 'UNIT';
+            document.getElementById('inp-skep').value = '';
+            document.getElementById('inp-tgl-skep').value = '';
+            document.getElementById('inp-saldo-awal').value = 0;
+            document.getElementById('inp-kanwil').value = '';
+            document.getElementById('inp-nilai-usd').value = 0;
+            document.getElementById('inp-no-pib').value = '';
+            document.getElementById('inp-tgl-pib').value = '';
+            document.getElementById('inp-jml-masuk').value = 0;
+            document.getElementById('inp-mov-nomor').value = '';
+            document.getElementById('inp-mov-rekom').value = '';
+            document.getElementById('inp-mov-tgl').value = '';
+            document.getElementById('inp-mov-lokasi').value = '';
+            document.getElementById('inp-jml-pergerakan').value = 0;
+            document.getElementById('inp-peb-nomor').value = '';
+            document.getElementById('inp-peb-tgl').value = '';
+            document.getElementById('inp-jml-ekspor').value = 0;
+            document.getElementById('btn-save-record').innerHTML = `<i class="fas fa-save"></i> Simpan Data Barang`;
+        }
+
+        // ==================== UPLOAD & DOWNLOAD EXCEL (25 KOLOM REALISASI IMPOR) ====================
+        function downloadTemplateExcel() {
+            // Format persis sesuai 25 kolom spesifikasi user:
+            // KD_KANTOR/NM_KANTOR/NAMA IMPORTIR/NAMA INDENTOR/NO_PIB/TGL_PIB/KD_SKEP_FAS/FASILITAS/SERI BARANG/POS TARIF/URAIAN BARANG/JUMLAH/SATUAN/JENIS SATUAN/CIF_BRG/CIF_HDR/VALUTA/NDPBM/NILAI_PABEAN/NAMA PEMASOK/NEGARA ASAL/BM/PPN/PPH/PPNBM
+            const headers = [
+                "KD_KANTOR", "NM_KANTOR", "NAMA IMPORTIR", "NAMA INDENTOR", "NO_PIB", "TGL_PIB",
+                "KD_SKEP_FAS", "FASILITAS", "SERI BARANG", "POS TARIF", "URAIAN BARANG", "JUMLAH",
+                "SATUAN", "JENIS SATUAN", "CIF_BRG", "CIF_HDR", "VALUTA", "NDPBM", "NILAI_PABEAN",
+                "NAMA PEMASOK", "NEGARA ASAL", "BM", "PPN", "PPH", "PPNBM",
+                // Kolom opsional tambahan jika user ingin langsung isi Saldo Awal, Pergerakan & Ekspor di Excel:
+                "SALDO_AWAL", "NO_REKOMENDASI", "TGL_REKOMENDASI", "LOKASI", "JML_PERGERAKAN",
+                "NO_PEB", "TGL_PEB", "JML_EKSPOR", "KANWIL_PENERBIT"
+            ];
+
+            const sampleRow = [
+                "040300", "KPU TANJUNG PRIOK", "PT WEATHERFORD INDONESIA", "PT PERTAMINA HULU ENERGI ONWJ",
+                "038912", "2026-05-10", "KEP-512/WBC.04/2026", "PEMBEBASAN BM MIGAS SEWA", "1", "8431.43.00",
+                "ROTARY TABLE & KELLY BUSHING SET", 12, "SET", "SET", 350000, 350000, "USD", 15900,
+                5565000000, "WEATHERFORD INTERNATIONAL", "UNITED STATES", 0, 0, 0, 0,
+                5, "SR-401/SKKMA0000/2026", "2026-06-01", "MARUNDA BASE JAKARTA", 2,
+                "PEB-009911", "2026-10-15", 3, "Kanwil DJBC Jakarta"
+            ];
+
+            const ws = XLSX.utils.aoa_to_sheet([headers, sampleRow]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Format_Impor_Migas");
+            XLSX.writeFile(wb, "Template_Realisasi_Impor_Migas.xlsx");
+            showToast("Template Excel berhasil diunduh!", "success");
+        }
+
+        function handleExcelUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+                    if (rows.length === 0) {
+                        showToast("File Excel kosong!", "error");
+                        return;
+                    }
+
+                    let importedCount = 0;
+                    rows.forEach((row, index) => {
+                        // Pemetaan cerdas kolom Excel (mendukung variasi huruf besar/kecil & spasi)
+                        const getVal = (keys) => {
+                            for (let k of keys) {
+                                const foundKey = Object.keys(row).find(rk => rk.trim().toUpperCase() === k.toUpperCase());
+                                if (foundKey !== undefined && row[foundKey] !== "") return row[foundKey];
+                            }
+                            return "";
+                        };
+
+                        const importir = getVal(["NAMA IMPORTIR", "IMPORTIR", "NAMA_IMPORTIR"]);
+                        const k3s = getVal(["NAMA INDENTOR", "K3S", "NAMA K3S", "NAMA_INDENTOR"]);
+                        const uraian = getVal(["URAIAN BARANG", "URAIAN_BARANG", "NAMA BARANG"]);
+
+                        if (!importir && !uraian) return; // Lewati baris kosong
+
+                        const newRec = {
+                            id: Date.now() + index,
+                            noSkep: String(getVal(["KD_SKEP_FAS", "NOMOR SKEP FASILITAS", "NO_SKEP"]) || "-"),
+                            tglSkep: String(getVal(["TGL_SKEP", "TANGGAL SKEP", "TGL_PIB"]) || "-"),
+                            item: parseInt(getVal(["SERI BARANG", "SERI_BARANG", "ITEM"])) || (records.length + importedCount + 1),
+                            uraianBarang: String(uraian || "BARANG SEWA MIGAS"),
+                            saldoAwal: parseFloat(getVal(["SALDO_AWAL", "SALDO AWAL"])) || 0,
+                            satuan: String(getVal(["SATUAN", "JENIS SATUAN"]) || "UNIT"),
+                            importir: String(importir || "-"),
+                            k3s: String(k3s || "-"),
+                            // b. Masuk / Realisasi Impor dari Excel
+                            noPib: String(getVal(["NO_PIB", "NOMOR DOKUMEN", "NO PIB"]) || ""),
+                            tglPib: String(getVal(["TGL_PIB", "TANGGAL PIB", "TGL PIB"]) || ""),
+                            jmlMasuk: parseFloat(getVal(["JUMLAH", "JML_MASUK"])) || 0,
+                            // c. Pergerakan (jika ada di Excel)
+                            movNomor: String(getVal(["NOMOR_REKOM", "REG_PERGERAKAN"]) || ""),
+                            movNoRekom: String(getVal(["NO_REKOMENDASI", "NOMOR SURAT REKOMENDASI"]) || ""),
+                            movTgl: String(getVal(["TGL_REKOMENDASI", "TANGGAL REKOMENDASI"]) || ""),
+                            movLokasi: String(getVal(["LOKASI"]) || ""),
+                            jmlPergerakan: parseFloat(getVal(["JML_PERGERAKAN", "PERGERAKAN"])) || 0,
+                            // d. Ekspor (jika ada di Excel)
+                            pebNomor: String(getVal(["NO_PEB", "NOMOR PEB"]) || ""),
+                            pebTgl: String(getVal(["TGL_PEB", "TANGGAL PEB"]) || ""),
+                            jmlEkspor: parseFloat(getVal(["JML_EKSPOR", "EKSPOR"])) || 0,
+                            // Keterangan & Nilai
+                            kanwilPenerbit: String(getVal(["KANWIL_PENERBIT", "NM_KANTOR"]) || "-"),
+                            nilaiUsd: parseFloat(getVal(["CIF_BRG", "CIF_HDR", "USD", "NILAI BARANG"])) || 0,
+                            extraExcel: row // Simpan seluruh 25 kolom asli Excel
+                        };
+
+                        records.unshift(newRec);
+                        importedCount++;
+                    });
+
+                    event.target.value = "";
+                    refreshAllData();
+                    if (window.saveStateToServer) window.saveStateToServer();
+                    showToast(`Berhasil mengimpor ${importedCount} data dari file Excel!`, "success");
+                } catch (err) {
+                    console.error(err);
+                    showToast("Gagal membaca file Excel. Pastikan format sesuai.", "error");
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function exportRekapExcel() {
+            const exportData = filteredRecords.map((r, idx) => ({
+                "NOMOR": idx + 1,
+                "NOMOR SKEP FASILITAS": r.noSkep,
+                "TANGGAL": r.tglSkep,
+                "ITEM": r.item,
+                "URAIAN BARANG": r.uraianBarang,
+                "JUMLAH (SALDO AWAL)": r.saldoAwal,
+                "SATUAN": r.satuan,
+                "IMPORTIR": r.importir,
+                "K3S": r.k3s,
+                "IMPOR - NOMOR DOKUMEN": r.noPib,
+                "IMPOR - TANGGAL": r.tglPib,
+                "IMPOR - JUMLAH": r.jmlMasuk,
+                "EKSISTENSI - NOMOR": r.movNomor,
+                "EKSISTENSI - NOMOR SURAT REKOMENDASI": r.movNoRekom,
+                "EKSISTENSI - TANGGAL": r.movTgl,
+                "EKSISTENSI - LOKASI": r.movLokasi,
+                "EKSISTENSI - JUMLAH PINDAH": r.jmlPergerakan,
+                "EKSPOR - NOMOR PEB": r.pebNomor,
+                "EKSPOR - TANGGAL": r.pebTgl,
+                "EKSPOR - JUMLAH": r.jmlEkspor,
+                "SALDO AKHIR": calculateSaldoAkhir(r),
+                "KETERANGAN - KANWIL PENERBIT": r.kanwilPenerbit,
+                "NILAI BARANG (USD)": r.nilaiUsd
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Rekapitulasi_Sewa_Migas");
+            XLSX.writeFile(wb, "Hasil_Rekapitulasi_Barang_Sewa_Migas.xlsx");
+            showToast("File Rekapitulasi Excel berhasil diunduh!", "success");
+        }
+
+        function showDetailModal(id) {
+            const item = records.find(r => r.id === id);
+            if (!item) return;
+
+            const container = document.getElementById('detail-pib-content');
+            const baseFields = {
+                "NAMA IMPORTIR": item.importir,
+                "NAMA K3S (INDENTOR)": item.k3s,
+                "URAIAN BARANG": item.uraianBarang,
+                "NO_SKEP_FAS": item.noSkep,
+                "TGL_SKEP": item.tglSkep,
+                "SALDO AWAL": `${item.saldoAwal} ${item.satuan}`,
+                "NO_PIB": item.noPib || "-",
+                "TGL_PIB": item.tglPib || "-",
+                "JUMLAH MASUK IMPOR": `${item.jmlMasuk} ${item.satuan}`,
+                "NO. SURAT REKOMENDASI": item.movNoRekom || "-",
+                "TGL REKOMENDASI": item.movTgl || "-",
+                "LOKASI PERGERAKAN": item.movLokasi || "-",
+                "JUMLAH PERGERAKAN": `${item.jmlPergerakan} ${item.satuan}`,
+                "NOMOR PEB (EKSPOR)": item.pebNomor || "-",
+                "TANGGAL PEB": item.pebTgl || "-",
+                "JUMLAH EKSPOR": `${item.jmlEkspor} ${item.satuan}`,
+                "SALDO AKHIR": `${calculateSaldoAkhir(item)} ${item.satuan}`,
+                "NILAI BARANG (USD)": `$ ${formatNumber(item.nilaiUsd)}`
+            };
+
+            const combined = { ...baseFields, ...(item.extraExcel || {}) };
+            container.innerHTML = Object.entries(combined).map(([key, val]) => `
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase">${key}</div>
+                    <div class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 break-words">${val !== "" && val !== null ? val : "-"}</div>
+                </div>
+            `).join('');
+
+            openModal('modal-detail-pib');
+        }
+
+        // ==================== RENDER TABEL, PAGINATION 50, KPI & GRAFIK ====================
+        function refreshAllData() {
+            populateK3SFilter();
+            populateEntityDatalists();
+            handleSearch();
+            updateKPIs();
+            updateChart();
+        }
+
+        // Mengisi daftar saran (datalist) Importir & K3S secara otomatis dari data yang ada
+        function populateEntityDatalists() {
+            const uniqueImportir = [...new Set(records.map(r => r.importir).filter(Boolean))];
+            const uniqueK3S = [...new Set(records.map(r => r.k3s).filter(Boolean))];
+
+            const dlImportir = document.getElementById('datalist-importir');
+            const dlK3S = document.getElementById('datalist-k3s');
+
+            if (dlImportir) {
+                dlImportir.innerHTML = uniqueImportir.map(imp => `<option value="${imp}">`).join('');
+            }
+            if (dlK3S) {
+                dlK3S.innerHTML = uniqueK3S.map(k => `<option value="${k}">`).join('');
+            }
+        }
+
+        // Pencarian langsung di bawah kolom Nama Importir/Vendor & Nama K3S
+        function handleQuickEntitySearch(type) {
+            const impQuery = document.getElementById('search-importir-box').value.trim();
+            const k3sQuery = document.getElementById('search-k3s-box').value.trim();
+
+            if (type === 'importir') {
+                const statusEl = document.getElementById('search-importir-status');
+                if (impQuery) {
+                    const count = records.filter(r => r.importir.toLowerCase().includes(impQuery.toLowerCase())).length;
+                    statusEl.textContent = `Ditemukan ${count} data untuk Importir "${impQuery}"`;
+                    statusEl.classList.remove('hidden');
+                } else {
+                    statusEl.classList.add('hidden');
+                }
+            } else if (type === 'k3s') {
+                const statusEl = document.getElementById('search-k3s-status');
+                if (k3sQuery) {
+                    const count = records.filter(r => r.k3s.toLowerCase().includes(k3sQuery.toLowerCase())).length;
+                    statusEl.textContent = `Ditemukan ${count} data untuk K3S "${k3sQuery}"`;
+                    statusEl.classList.remove('hidden');
+                } else {
+                    statusEl.classList.add('hidden');
+                }
+            }
+
+            handleSearch();
+        }
+
+        // Menghapus filter pencarian cepat Importir / K3S
+        function clearQuickEntitySearch(type) {
+            if (type === 'importir') {
+                document.getElementById('search-importir-box').value = '';
+                document.getElementById('search-importir-status').classList.add('hidden');
+            } else if (type === 'k3s') {
+                document.getElementById('search-k3s-box').value = '';
+                document.getElementById('search-k3s-status').classList.add('hidden');
+            }
+            handleSearch();
+        }
+
+        // Menyalin hasil pencarian Importir / K3S langsung ke kolom input utama di atasnya
+        function applyQuickEntityToForm(type) {
+            if (type === 'importir') {
+                const val = document.getElementById('search-importir-box').value.trim();
+                if (!val) {
+                    showToast("Ketik atau pilih nama Importir terlebih dahulu.", "warning");
+                    return;
+                }
+                const exact = records.find(r => r.importir.toLowerCase().includes(val.toLowerCase()));
+                document.getElementById('inp-importir').value = exact ? exact.importir : val;
+                showToast(`Nama Importir "${document.getElementById('inp-importir').value}" dimasukkan ke form.`, "success");
+            } else if (type === 'k3s') {
+                const val = document.getElementById('search-k3s-box').value.trim();
+                if (!val) {
+                    showToast("Ketik atau pilih nama K3S terlebih dahulu.", "warning");
+                    return;
+                }
+                const exact = records.find(r => r.k3s.toLowerCase().includes(val.toLowerCase()));
+                document.getElementById('inp-k3s').value = exact ? exact.k3s : val;
+                showToast(`Nama K3S "${document.getElementById('inp-k3s').value}" dimasukkan ke form.`, "success");
+            }
+        }
+
+        function populateK3SFilter() {
+            const select = document.getElementById('filter-k3s');
+            const currentVal = select.value;
+            const uniqueK3S = [...new Set(records.map(r => r.k3s).filter(Boolean))];
+            select.innerHTML = `<option value="">Semua K3S (${uniqueK3S.length})</option>` +
+                uniqueK3S.map(k => `<option value="${k}">${k}</option>`).join('');
+            select.value = currentVal;
+        }
+
+        function handleSearch() {
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            const k3sFilter = document.getElementById('filter-k3s').value;
+            const quickImportir = (document.getElementById('search-importir-box')?.value || '').toLowerCase().trim();
+            const quickK3S = (document.getElementById('search-k3s-box')?.value || '').toLowerCase().trim();
+
+            filteredRecords = records.filter(r => {
+                const matchK3SDropdown = !k3sFilter || r.k3s === k3sFilter;
+                const matchQuickImportir = !quickImportir || r.importir.toLowerCase().includes(quickImportir);
+                const matchQuickK3S = !quickK3S || r.k3s.toLowerCase().includes(quickK3S);
+                const matchQuery = !query ||
+                    r.importir.toLowerCase().includes(query) ||
+                    r.k3s.toLowerCase().includes(query) ||
+                    r.uraianBarang.toLowerCase().includes(query) ||
+                    (r.noPib && r.noPib.toLowerCase().includes(query)) ||
+                    (r.noSkep && r.noSkep.toLowerCase().includes(query)) ||
+                    (r.pebNomor && r.pebNomor.toLowerCase().includes(query));
+                return matchK3SDropdown && matchQuickImportir && matchQuickK3S && matchQuery;
+            });
+
+            currentPage = 1;
+            renderTable();
+            updateKPIs(filteredRecords);
+            updateChart(filteredRecords);
+        }
+
+        function populateK3SFilter() {
+            const select = document.getElementById('filter-k3s');
+            const currentVal = select.value;
+            const uniqueK3S = [...new Set(records.map(r => r.k3s).filter(Boolean))];
+            select.innerHTML = `<option value="">Semua K3S (${uniqueK3S.length})</option>` +
+                uniqueK3S.map(k => `<option value="${k}">${k}</option>`).join('');
+            select.value = currentVal;
+        }
+
+        function handleSearch() {
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            const k3sFilter = document.getElementById('filter-k3s').value;
+
+            filteredRecords = records.filter(r => {
+                const matchK3S = !k3sFilter || r.k3s === k3sFilter;
+                const matchQuery = !query ||
+                    r.importir.toLowerCase().includes(query) ||
+                    r.k3s.toLowerCase().includes(query) ||
+                    r.uraianBarang.toLowerCase().includes(query) ||
+                    (r.noPib && r.noPib.toLowerCase().includes(query)) ||
+                    (r.noSkep && r.noSkep.toLowerCase().includes(query)) ||
+                    (r.pebNomor && r.pebNomor.toLowerCase().includes(query));
+                return matchK3S && matchQuery;
+            });
+
+            currentPage = 1;
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('rekap-table-body');
+            const total = filteredRecords.length;
+            const totalPages = Math.ceil(total / itemsPerPage) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIdx = (currentPage - 1) * itemsPerPage;
+            const endIdx = Math.min(startIdx + itemsPerPage, total);
+            const pageData = filteredRecords.slice(startIdx, endIdx);
+
+            document.getElementById('page-start').textContent = total === 0 ? 0 : startIdx + 1;
+            document.getElementById('page-end').textContent = endIdx;
+            document.getElementById('total-records').textContent = total;
+
+            if (pageData.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="24" class="px-6 py-10 text-center text-slate-400">
+                            <i class="fas fa-folder-open text-3xl mb-2 block"></i>
+                            Tidak ada data yang sesuai dengan pencarian/filter.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                tbody.innerHTML = pageData.map((r, index) => {
+                    const rowNum = startIdx + index + 1;
+                    const saldoAkhir = calculateSaldoAkhir(r);
+                    const saldoBadgeClass = saldoAkhir < 0
+                        ? 'text-rose-600 bg-rose-50 dark:bg-rose-900/30 dark:text-rose-300'
+                        : 'text-migas-800 bg-sky-50 dark:bg-sky-900/40 dark:text-sky-300';
+
+                    return `
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/40 transition">
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 text-center font-medium">${rowNum}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap font-medium">${r.noSkep}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">${r.tglSkep}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 text-center">${r.item}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 font-semibold text-slate-800 dark:text-white">${r.uraianBarang}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 text-right font-semibold bg-slate-50/70 dark:bg-slate-800/70">${formatNumber(r.saldoAwal)}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 text-center">${r.satuan}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">${r.importir}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap font-medium text-migas-700 dark:text-sky-400">${r.k3s}</td>
+                            
+                            <!-- Realisasi Impor -->
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">${r.noPib || '-'}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">${r.tglPib || '-'}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 text-right font-semibold text-emerald-600 dark:text-emerald-400">+${formatNumber(r.jmlMasuk)}</td>
+                            
+                            <!-- Eksistensi / Pergerakan -->
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">${r.movNomor || '-'}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">${r.movNoRekom || '-'}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">${r.movTgl || '-'}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">${r.movLokasi || '-'}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 text-right font-semibold text-amber-600 dark:text-amber-400">-${formatNumber(r.jmlPergerakan)}</td>
+                            
+                            <!-- Realisasi Ekspor -->
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">${r.pebNomor || '-'}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">${r.pebTgl || '-'}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 text-right font-semibold text-rose-600 dark:text-rose-400">-${formatNumber(r.jmlEkspor)}</td>
+                            
+                            <!-- Saldo Akhir -->
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 text-right font-bold ${saldoBadgeClass}">${formatNumber(saldoAkhir)}</td>
+                            
+                            <!-- Keterangan & Nilai USD -->
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">${r.kanwilPenerbit}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-700 text-right font-mono">${formatNumber(r.nilaiUsd)}</td>
+                            
+                            <!-- Tombol Aksi -->
+                            <td class="px-3 py-2.5 text-center whitespace-nowrap sticky right-0 bg-white dark:bg-slate-800 shadow-l">
+                                <div class="flex items-center justify-center gap-1">
+                                    <button onclick="showDetailModal(${r.id})" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300" title="Lihat Detail 25 Kolom"><i class="fas fa-eye"></i></button>
+                                    <button onclick="editRecord(${r.id})" class="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 dark:bg-sky-900/40 text-migas-600 dark:text-sky-300" title="Edit / Tambah Pergerakan & Ekspor"><i class="fas fa-edit"></i></button>
+                                    <button onclick="deleteRecord(${r.id})" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400" title="Hapus Data"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            renderPaginationControls(totalPages);
+        }
+
+        function renderPaginationControls(totalPages) {
+            const container = document.getElementById('pagination-controls');
+            let html = `
+                <button onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-700">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+            `;
+
+            for (let p = 1; p <= totalPages; p++) {
+                if (p === 1 || p === totalPages || (p >= currentPage - 1 && p <= currentPage + 1)) {
+                    const activeClass = p === currentPage
+                        ? 'bg-migas-600 text-white border-migas-600 font-bold'
+                        : 'border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700';
+                    html += `<button onclick="goToPage(${p})" class="px-3 py-1.5 rounded-lg border ${activeClass}">${p}</button>`;
+                } else if (p === currentPage - 2 || p === currentPage + 2) {
+                    html += `<span class="px-1">...</span>`;
+                }
+            }
+
+            html += `
+                <button onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-700">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            `;
+            container.innerHTML = html;
+        }
+
+        function goToPage(page) {
+            const totalPages = Math.ceil(filteredRecords.length / itemsPerPage) || 1;
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            renderTable();
+        }
+
+        function updateKPIs(dataList = records) {
+            const sumAwal = dataList.reduce((acc, r) => acc + (parseFloat(r.saldoAwal) || 0), 0);
+            const sumMasuk = dataList.reduce((acc, r) => acc + (parseFloat(r.jmlMasuk) || 0), 0);
+            const sumPindah = dataList.reduce((acc, r) => acc + (parseFloat(r.jmlPergerakan) || 0), 0);
+            const sumEkspor = dataList.reduce((acc, r) => acc + (parseFloat(r.jmlEkspor) || 0), 0);
+            const sumSaldoAkhir = sumAwal + sumMasuk - sumPindah - sumEkspor;
+
+            document.getElementById('kpi-saldo-awal').textContent = formatNumber(sumAwal);
+            document.getElementById('kpi-masuk').textContent = formatNumber(sumMasuk);
+            document.getElementById('kpi-pergerakan').textContent = formatNumber(sumPindah);
+            document.getElementById('kpi-ekspor').textContent = formatNumber(sumEkspor);
+            document.getElementById('kpi-saldo-akhir').textContent = formatNumber(sumSaldoAkhir);
+
+            // Update stat kecil di bawah grafik
+            document.getElementById('chart-stat-masuk').textContent = formatNumber(sumAwal + sumMasuk);
+            document.getElementById('chart-stat-keluar').textContent = formatNumber(sumPindah + sumEkspor);
+            document.getElementById('chart-stat-saldo').textContent = formatNumber(sumSaldoAkhir);
+        }
+
+        // ==================== GRAFIK INTERAKTIF (MODEL BISA DIUBAH-UBAH) ====================
+        function changeChartType(type) {
+            currentChartType = type;
+            ['bar', 'line', 'doughnut', 'polarArea'].forEach(t => {
+                const btn = document.getElementById(`chart-btn-${t}`);
+                if (t === type) {
+                    btn.className = "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-600 text-migas-700 dark:text-white shadow-sm transition";
+                } else {
+                    btn.className = "px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition";
+                }
+            });
+            updateChart(filteredRecords);
+        }
+
+        function updateChart(dataList = filteredRecords) {
+            const ctx = document.getElementById('monitoringChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+
+            const sumAwal = dataList.reduce((acc, r) => acc + (parseFloat(r.saldoAwal) || 0), 0);
+            const sumMasuk = dataList.reduce((acc, r) => acc + (parseFloat(r.jmlMasuk) || 0), 0);
+            const sumPindah = dataList.reduce((acc, r) => acc + (parseFloat(r.jmlPergerakan) || 0), 0);
+            const sumEkspor = dataList.reduce((acc, r) => acc + (parseFloat(r.jmlEkspor) || 0), 0);
+            const sumSaldoAkhir = sumAwal + sumMasuk - sumPindah - sumEkspor;
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#cbd5e1' : '#334155';
+            const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.25)';
+
+            const labels = [
+                'Saldo Awal',
+                'Masuk (Impor)',
+                'Keluar (Pergerakan)',
+                'Keluar (Ekspor)',
+                'Saldo Akhir'
+            ];
+            const dataValues = [sumAwal, sumMasuk, sumPindah, sumEkspor, sumSaldoAkhir];
+            const bgColors = [
+                'rgba(100, 116, 139, 0.8)',  // Slate
+                'rgba(16, 185, 129, 0.8)',   // Emerald
+                'rgba(245, 158, 11, 0.8)',   // Amber
+                'rgba(244, 63, 94, 0.8)',    // Rose
+                'rgba(2, 132, 199, 0.85)'    // Migas Blue
+            ];
+            const borderColors = [
+                '#475569',
+                '#059669',
+                '#d97706',
+                '#e11d48',
+                '#0369a1'
+            ];
+
+            const isRadial = currentChartType === 'doughnut' || currentChartType === 'polarArea';
+
+            chartInstance = new Chart(ctx, {
+                type: currentChartType,
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Jumlah Kuantitas Barang',
+                        data: dataValues,
+                        backgroundColor: bgColors,
+                        borderColor: borderColors,
+                        borderWidth: 2,
+                        borderRadius: currentChartType === 'bar' ? 8 : 0,
+                        tension: 0.35,
+                        fill: currentChartType === 'line'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: isRadial,
+                            position: 'bottom',
+                            labels: { color: textColor, font: { size: 11 } }
+                        }
+                    },
+                    scales: isRadial ? {} : {
+                        x: {
+                            ticks: { color: textColor, font: { size: 11 } },
+                            grid: { display: false }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: textColor, font: { size: 11 } },
+                            grid: { color: gridColor }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
